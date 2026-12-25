@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StackCheck | PDA Validator</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="logo">Stack<span>Check.</span></div>
+        <div class="nav-label">PDA VALIDATOR</div>
+    </header>
+
+    <main class="container">
+
+        <!-- Hero Section -->
+        <section class="hero">
+            <p class="eyebrow">PUSH DOWN AUTOMATON</p>
+            <h1>Balanced Bracket Validator</h1>
+            <p class="subtitle">
+                Validate nested brackets using stack-based
+                computational logic.
+            </p>
+        </section>
+
+        <!-- Input Section -->
+        <section class="input-card">
+
+            <label for="expression">Enter your expression</label>
+
+            <textarea
+                id="expression"
+                placeholder="Example: {a+[b*(c+d)]}"
+                spellcheck="false"
+            ></textarea>
+
+            <div class="input-info">
+                Supported brackets: (), {}, []
+            </div>
+
+            <div class="button-group">
+                <button id="validateBtn" class="primary-btn">
+                    Validate Expression
+                </button>
+
+                <button id="clearBtn" class="secondary-btn">
+                    Clear
+                </button>
+            </div>
+
+            <div class="examples">
+                <span>Try examples:</span>
+
+                <button class="example-btn" data-value="{[()]}">
+                    Valid
+                </button>
+
+                <button class="example-btn" data-value="([)]">
+                    Invalid
+                </button>
+
+                <button class="example-btn" data-value="((()))">
+                    Nested
+                </button>
+            </div>
+
+        </section>
+
+        <!-- Result Section -->
+        <section id="resultCard" class="result-card hidden">
+
+            <div id="resultIcon"></div>
+
+            <div>
+                <h2 id="resultTitle"></h2>
+                <p id="resultMessage"></p>
+            </div>
+
+        </section>
+
+        <!-- Stack Visualization -->
+        <section class="visualization-card">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="eyebrow">PDA SIMULATION</p>
+                    <h2>Stack Visualization</h2>
+                </div>
+
+                <div class="progress-section">
+
+                    <span id="stepCounter">Step 0</span>
+
+                    <div class="progress-track">
+                        <div id="progressBar"></div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="stack-area">
+
+                <div id="stackDisplay" class="stack-display"></div>
+
+                <div class="stack-base">BOTTOM</div>
+
+            </div>
+
+            <div id="operationText" class="operation-text">
+                Enter an expression to begin simulation.
+            </div>
+
+            <div class="simulation-controls">
+
+                <button id="prevBtn"
+                        class="secondary-btn"
+                        disabled>
+                    Previous
+                </button>
+
+                <button id="playBtn"
+                        class="primary-btn"
+                        disabled>
+                    Play
+                </button>
+
+                <button id="nextBtn"
+                        class="secondary-btn"
+                        disabled>
+                    Next Step
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- Processing Trace -->
+        <section class="trace-card">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="eyebrow">PROCESS LOG</p>
+                    <h2>Step-by-Step Trace</h2>
+                </div>
+
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Step</th>
+                            <th>Symbol</th>
+                            <th>Operation</th>
+                            <th>Stack</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="traceBody">
+
+                        <tr>
+                            <td colspan="5" class="empty-row">
+                                No simulation data available.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- PDA Information Section -->
+        <section class="visualization-card">
+
+            <p class="eyebrow">THEORY OF COMPUTATION</p>
+
+            <h2>How does our PDA work?</h2>
+
+            <p class="subtitle">
+                A Pushdown Automaton uses a stack to remember
+                opening brackets and match them with closing brackets.
+            </p>
+
+            <div class="info-grid">
+
+                <div class="info-item">
+
+                    <h3>PUSH</h3>
+
+                    <p>
+                        Opening brackets are added to the stack.
+                    </p>
+
+                </div>
+
+                <div class="info-item">
+
+                    <h3>POP</h3>
+
+                    <p>
+                        Matching closing brackets remove
+                        the top element from the stack.
+                    </p>
+
+                </div>
+
+                <div class="info-item">
+
+                    <h3>ACCEPT</h3>
+
+                    <p>
+                        The entire input is processed and
+                        only Z0 remains in the stack.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <p class="subtitle">
+                Initial stack symbol: Z0
+                <br>
+                Supported brackets: (), {}, []
+            </p>
+
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            StackCheck — Balanced Parentheses Checker Using PDA
+        </footer>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
