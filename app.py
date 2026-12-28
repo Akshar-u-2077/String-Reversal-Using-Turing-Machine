@@ -1,10 +1,9 @@
 from flask import Flask, render_template, request, jsonify
-from pda import BalancedParenthesesPDA
+from tm import StringReversalTM
 
 app = Flask(__name__, template_folder=".")
 
-# Create PDA instance
-pda = BalancedParenthesesPDA()
+tm = StringReversalTM()
 
 
 @app.route("/")
@@ -12,30 +11,31 @@ def home():
     return render_template("index.html")
 
 
-@app.route("/validate", methods=["POST"])
-def validate_expression():
+@app.route("/reverse", methods=["POST"])
+def reverse_string():
     try:
         data = request.get_json(silent=True) or {}
+        text = data.get("expression")
 
-        expression = data.get("expression")
-
-        if not isinstance(expression, str):
+        if not isinstance(text, str):
             return jsonify({
                 "success": False,
-                "message": "Please provide a valid expression."
+                "message": "Please provide a valid string."
             }), 400
 
-        result = pda.validate(expression)
+        result = tm.reverse(text)
 
         return jsonify({
             "success": True,
             "accepted": result["accepted"],
+            "input": result["input"],
+            "output": result["output"],
             "message": result["message"],
             "trace": result["trace"]
         })
 
     except Exception:
-        app.logger.exception("PDA validation failed")
+        app.logger.exception("Turing Machine execution failed")
 
         return jsonify({
             "success": False,

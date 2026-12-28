@@ -7,312 +7,263 @@ const resultCard = document.getElementById("resultCard");
 const resultIcon = document.getElementById("resultIcon");
 const resultTitle = document.getElementById("resultTitle");
 const resultMessage = document.getElementById("resultMessage");
+const ioSummary = document.getElementById("ioSummary");
+const inputValueLabel = document.getElementById("inputValueLabel");
+const outputValueLabel = document.getElementById("outputValueLabel");
 
-const stackDisplay = document.getElementById("stackDisplay");
-const stackTopBadge = document.getElementById("stackTopBadge");
+const tapeDisplay = document.getElementById("tapeDisplay");
+const headReadout = document.getElementById("headReadout");
 const operationText = document.getElementById("operationText");
 const stepCounter = document.getElementById("stepCounter");
 const liveStateBadge = document.getElementById("liveStateBadge");
 const activeRuleBadge = document.getElementById("activeRuleBadge");
-const diagramStatusLine = document.getElementById("diagramStatusLine");
-
-const inputTape = document.getElementById("inputTape");
 
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
 const playBtn = document.getElementById("playBtn");
+const endBtn = document.getElementById("endBtn");
 
 const progressBar = document.getElementById("progressBar");
 
 /**
- * Client-side Pushdown Automaton matching BalancedParenthesesPDA in pda.py.
- * Runs directly in the browser so GitHub Pages and static hosting work without a backend.
+ * Single-Tape Turing Machine for reversing strings over {a, b}.
+ * Matches StringReversalTM in tm.py.
  */
-class BalancedParenthesesPDA {
+class StringReversalTM {
     constructor() {
-        this.OPENING = {
-            "(": ")",
-            "{": "}",
-            "[": "]"
-        };
+        this.INPUT_ALPHABET = new Set(["a", "b"]);
+        this.START_STATE = "q0";
+        this.FINAL_STATE = "q6";
 
-        this.CLOSING = {
-            ")": "(",
-            "}": "{",
-            "]": "["
-        };
+        this.TRANSITIONS = {
+            "q0,a": ["q0", "a", "R", "edge-q0-self", "Scan right past 'a'"],
+            "q0,b": ["q0", "b", "R", "edge-q0-self", "Scan right past 'b'"],
+            "q0,B": ["q1", "#", "L", "edge-q0-q1", "Mark input end with '#' and move left"],
 
-        this.ALLOWED_CHARACTERS = new Set(
-            "abcdefghijklmnopqrstuvwxyz" +
-            "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
-            "0123456789" +
-            "+-*/%=<>!&|^~?:.,;_ " +
-            "\t\n\r"
-        );
+            "q1,X": ["q1", "X", "L", "edge-q1-self", "Skip marked 'X' (a)"],
+            "q1,Y": ["q1", "Y", "L", "edge-q1-self", "Skip marked 'Y' (b)"],
+            "q1,a": ["q2", "X", "R", "edge-q1-q2", "Mark 'a' as 'X' and carry right"],
+            "q1,b": ["q3", "Y", "R", "edge-q1-q3", "Mark 'b' as 'Y' and carry right"],
+            "q1,B": ["q5", "B", "R", "edge-q1-q5", "All symbols copied; erase markers"],
+
+            "q2,a": ["q2", "a", "R", "edge-q2-self", "Carry 'a' right over 'a'"],
+            "q2,b": ["q2", "b", "R", "edge-q2-self", "Carry 'a' right over 'b'"],
+            "q2,X": ["q2", "X", "R", "edge-q2-self", "Carry 'a' right over 'X'"],
+            "q2,Y": ["q2", "Y", "R", "edge-q2-self", "Carry 'a' right over 'Y'"],
+            "q2,#": ["q2", "#", "R", "edge-q2-self", "Carry 'a' right past '#'"],
+            "q2,B": ["q4", "a", "L", "edge-q2-q4", "Write 'a' at blank and return left"],
+
+            "q3,a": ["q3", "a", "R", "edge-q3-self", "Carry 'b' right over 'a'"],
+            "q3,b": ["q3", "b", "R", "edge-q3-self", "Carry 'b' right over 'b'"],
+            "q3,X": ["q3", "X", "R", "edge-q3-self", "Carry 'b' right over 'X'"],
+            "q3,Y": ["q3", "Y", "R", "edge-q3-self", "Carry 'b' right over 'Y'"],
+            "q3,#": ["q3", "#", "R", "edge-q3-self", "Carry 'b' right past '#'"],
+            "q3,B": ["q4", "b", "L", "edge-q3-q4", "Write 'b' at blank and return left"],
+
+            "q4,a": ["q4", "a", "L", "edge-q4-self", "Return left past 'a'"],
+            "q4,b": ["q4", "b", "L", "edge-q4-self", "Return left past 'b'"],
+            "q4,#": ["q1", "#", "L", "edge-q4-q1", "Reached '#', find next unmarked"],
+
+            "q5,X": ["q5", "B", "R", "edge-q5-self", "Erase marker 'X' to 'B'"],
+            "q5,Y": ["q5", "B", "R", "edge-q5-self", "Erase marker 'Y' to 'B'"],
+            "q5,#": ["q6", "B", "R", "edge-q5-q6", "Erase '#' and halt in final state q6"]
+        };
     }
 
-    validate(expression) {
-        const stack = ["Z0"];
-        const trace = [{
-            step: 0,
-            symbol: "START",
-            operation: "Initialize stack",
-            stack: [...stack],
-            status: "Running",
-            from_state: "q0",
-            state: "q1",
-            transition_id: "t_init",
-            stack_top: "ε",
-            rule: "δ(q0, ε, ε) = (q1, Z0)"
-        }];
-
-        for (let i = 0; i < expression.length; i++) {
-            const position = i + 1;
-            const symbol = expression[i];
-            const stackTop = stack[stack.length - 1];
-
-            let operation;
-            let status;
-            let nextState;
-            let transitionId;
-            let rule;
-
-            if (Object.prototype.hasOwnProperty.call(this.OPENING, symbol)) {
-                stack.push(symbol);
-                operation = `Push ${symbol}`;
-                status = "Running";
-                nextState = "q1";
-                transitionId = "t_push";
-                rule = `δ(q1, ${symbol}, ${stackTop}) = (q1, ${symbol}${stackTop})`;
-            } else if (Object.prototype.hasOwnProperty.call(this.CLOSING, symbol)) {
-                if (stackTop === this.CLOSING[symbol]) {
-                    stack.pop();
-                    operation = `Pop matching ${this.CLOSING[symbol]}`;
-                    status = "Running";
-                    nextState = "q1";
-                    transitionId = "t_pop";
-                    rule = `δ(q1, ${symbol}, ${stackTop}) = (q1, ε)`;
-                } else {
-                    operation = `Mismatch: ${symbol} does not match stack top`;
-                    trace.push({
-                        step: position,
-                        symbol,
-                        operation,
-                        stack: [...stack],
-                        status: "Rejected",
-                        from_state: "q1",
-                        state: "q_reject",
-                        transition_id: "t_mismatch",
-                        stack_top: stackTop,
-                        rule: `δ(q1, ${symbol}, ${stackTop}) = (q_rej, ${stackTop})`
-                    });
-
-                    return {
-                        accepted: false,
-                        message: `Mismatched closing bracket '${symbol}' at position ${position}.`,
-                        trace
-                    };
-                }
-            } else if (!this.ALLOWED_CHARACTERS.has(symbol)) {
-                operation = `Invalid character: ${symbol}`;
-                trace.push({
-                    step: position,
-                    symbol,
-                    operation,
-                    stack: [...stack],
-                    status: "Rejected",
-                    from_state: "q1",
-                    state: "q_reject",
-                    transition_id: "t_invalid",
-                    stack_top: stackTop,
-                    rule: `δ(q1, ${symbol}, ${stackTop}) = (q_rej, ${stackTop})`
-                });
-
+    reverse(text) {
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (!this.INPUT_ALPHABET.has(ch)) {
                 return {
                     accepted: false,
-                    message: `Unsupported character '${symbol}' at position ${position}.`,
-                    trace
+                    input: text,
+                    output: "",
+                    message: `Unsupported symbol '${ch}' at position ${i + 1}. Only 'a' and 'b' are allowed.`,
+                    trace: []
                 };
-            } else {
-                operation = "Ignore non-bracket symbol";
-                status = "Running";
-                nextState = "q1";
-                transitionId = "t_ignore";
-                rule = `δ(q1, ${symbol}, ${stackTop}) = (q1, ${stackTop})`;
             }
-
-            trace.push({
-                step: position,
-                symbol,
-                operation,
-                stack: [...stack],
-                status,
-                from_state: "q1",
-                state: nextState,
-                transition_id: transitionId,
-                stack_top: stackTop,
-                rule
-            });
         }
 
-        const finalTop = stack[stack.length - 1];
-        const accepted = stack.length === 1 && stack[0] === "Z0";
-        const message = accepted
-            ? "All brackets are balanced!"
-            : "Unmatched opening brackets remain.";
-        const finalStatus = accepted ? "Accepted" : "Rejected";
-        const finalState = accepted ? "q_accept" : "q_reject";
-        const finalTransition = accepted ? "t_accept" : "t_unmatched";
-        const finalRule = accepted
-            ? "δ(q1, ε, Z0) = (q_acc, Z0)"
-            : `δ(q1, ε, ${finalTop}) = (q_rej, ${finalTop})`;
+        const tape = ["B", ...text.split(""), "B", "B"];
+        let head = 1;
+        let state = this.START_STATE;
 
-        trace.push({
-            step: expression.length + 1,
-            symbol: "END",
-            operation: "Check final stack",
-            stack: [...stack],
-            status: finalStatus,
-            from_state: "q1",
-            state: finalState,
-            transition_id: finalTransition,
-            stack_top: finalTop,
-            rule: finalRule
-        });
+        const trace = [{
+            step: 0,
+            from_state: this.START_STATE,
+            state: this.START_STATE,
+            read: tape[head],
+            write: tape[head],
+            move: "START",
+            edge_id: "start",
+            rule: `Initial state ${this.START_STATE}, head at index ${head}`,
+            operation: "Initialize tape with input string",
+            tape: [...tape],
+            head,
+            status: "Running"
+        }];
+
+        let stepNum = 0;
+        const maxSteps = Math.max(200, (text.length + 2) * (text.length + 4) * 3);
+
+        while (state !== this.FINAL_STATE && stepNum < maxSteps) {
+            const symbol = tape[head];
+            const transition = this.TRANSITIONS[`${state},${symbol}`];
+
+            if (!transition) {
+                return {
+                    accepted: false,
+                    input: text,
+                    output: "",
+                    message: `No transition defined for δ(${state}, ${symbol}).`,
+                    trace
+                };
+            }
+
+            const [nextState, writeSym, moveDir, edgeId, description] = transition;
+            stepNum += 1;
+
+            tape[head] = writeSym;
+            if (moveDir === "R") {
+                head += 1;
+                if (head >= tape.length) {
+                    tape.push("B");
+                }
+            } else if (moveDir === "L") {
+                head -= 1;
+                if (head < 0) {
+                    tape.unshift("B");
+                    head = 0;
+                }
+            }
+
+            const rule = `δ(${state}, ${symbol}) = (${nextState}, ${writeSym}, ${moveDir})`;
+            const status = nextState === this.FINAL_STATE ? "Accepted" : "Running";
+
+            trace.push({
+                step: stepNum,
+                from_state: state,
+                state: nextState,
+                read: symbol,
+                write: writeSym,
+                move: moveDir,
+                edge_id: edgeId,
+                rule,
+                operation: description,
+                tape: [...tape],
+                head,
+                status
+            });
+
+            state = nextState;
+        }
+
+        const reversedOutput = tape.filter((ch) => this.INPUT_ALPHABET.has(ch)).join("");
 
         return {
-            accepted,
-            message,
+            accepted: state === this.FINAL_STATE,
+            input: text,
+            output: reversedOutput,
+            message: `Halted in final state ${this.FINAL_STATE}. Output: '${reversedOutput}'`,
             trace
         };
     }
 }
 
-const pdaEngine = new BalancedParenthesesPDA();
+const tmEngine = new StringReversalTM();
 
-let currentExpression = "";
 let traceData = [];
 let currentStep = 0;
 let animationTimer = null;
 
-function formatSymbolLabel(symbol) {
-    if (symbol === " ") return "␣";
-    if (symbol === "\t") return "⇥";
-    if (symbol === "\n") return "↵";
-    if (symbol === "\r") return "⏎";
-    return symbol;
-}
-
-function formatStateLabel(state) {
-    if (state === "q_accept") return "q_acc";
-    if (state === "q_reject") return "q_rej";
-    return state;
-}
-
-// Stop automatic animation
 function stopAnimation() {
     if (animationTimer !== null) {
         clearInterval(animationTimer);
         animationTimer = null;
     }
 
-    playBtn.textContent =
-        traceData.length > 0 && currentStep === traceData.length - 1
-            ? "Replay"
-            : "Play";
+    if (playBtn) {
+        playBtn.textContent =
+            traceData.length > 0 && currentStep === traceData.length - 1
+                ? "Replay"
+                : "Play";
+    }
 }
 
-// Display stack contents
-function displayStack(stack) {
-    stackDisplay.replaceChildren();
-
-    stack.forEach((symbol, index) => {
-        const item = document.createElement("div");
-        item.className = "stack-item";
-
-        if (index === stack.length - 1) {
-            item.classList.add("top");
-        }
-
-        item.textContent = symbol;
-        stackDisplay.appendChild(item);
-    });
-
-    stackTopBadge.textContent = stack.length > 0
-        ? `Top: ${stack[stack.length - 1]}`
-        : "Top: —";
-}
-
-// Render the input tape with current read head highlighted
-function renderInputTape(stepIndex) {
-    if (!inputTape) {
+function renderTape(step) {
+    if (!tapeDisplay) {
         return;
     }
 
-    inputTape.replaceChildren();
+    tapeDisplay.replaceChildren();
 
-    if (traceData.length === 0) {
+    if (!step) {
         const empty = document.createElement("span");
         empty.className = "tape-empty";
-        empty.textContent = "Enter an expression to inspect the input tape.";
-        inputTape.appendChild(empty);
+        empty.textContent = "Enter a string over {a, b} to initialize the Turing Machine tape.";
+        tapeDisplay.appendChild(empty);
+        if (headReadout) {
+            headReadout.textContent = "Head: — | Read: — | Write: — | Move: —";
+        }
         return;
     }
 
-    const activeStep = traceData[stepIndex];
-    const isRejected = activeStep.status === "Rejected";
-    const isAccepted = activeStep.status === "Accepted";
+    const isAccepted = step.state === "q6";
 
-    const cells = [{ label: "START", stepPos: 0, isMarker: true }];
-    for (let i = 0; i < currentExpression.length; i++) {
-        cells.push({
-            label: formatSymbolLabel(currentExpression[i]),
-            stepPos: i + 1,
-            isMarker: false
-        });
-    }
-    cells.push({
-        label: "END",
-        stepPos: currentExpression.length + 1,
-        isMarker: true
-    });
+    step.tape.forEach((symbol, index) => {
+        const wrap = document.createElement("div");
+        wrap.className = "tape-cell-wrap";
 
-    cells.forEach((cellInfo) => {
+        const pointer = document.createElement("span");
+        pointer.className = "head-pointer";
+        if (index === step.head) {
+            pointer.textContent = "▼ HEAD";
+            if (isAccepted) {
+                pointer.classList.add("is-accepted");
+            }
+        }
+
         const cell = document.createElement("div");
         cell.className = "tape-cell";
-        if (cellInfo.isMarker) {
+        if (symbol === "B") {
+            cell.classList.add("is-blank");
+        } else if (symbol === "X" || symbol === "Y" || symbol === "#") {
             cell.classList.add("is-marker");
         }
 
-        if (cellInfo.stepPos < activeStep.step) {
-            cell.classList.add("is-read");
-        } else if (cellInfo.stepPos === activeStep.step) {
-            cell.classList.add("is-current");
-            if (isRejected) cell.classList.add("is-rejected");
-            if (isAccepted) cell.classList.add("is-accepted");
+        if (index === step.head) {
+            cell.classList.add("is-head");
+            if (isAccepted) {
+                cell.classList.add("is-accepted");
+            }
         }
 
-        cell.textContent = cellInfo.label;
-        inputTape.appendChild(cell);
+        cell.textContent = symbol;
+        wrap.append(pointer, cell);
+        tapeDisplay.appendChild(wrap);
     });
 
-    const currentCell = inputTape.querySelector(".tape-cell.is-current");
-    if (currentCell) {
-        currentCell.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    const activeCell = tapeDisplay.querySelector(".tape-cell.is-head");
+    if (activeCell) {
+        activeCell.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+
+    if (headReadout) {
+        headReadout.textContent =
+            `Head: ${step.head} | Read: ${step.read} | Write: ${step.write} | Move: ${step.move}`;
     }
 }
 
-// Update SVG State Transition Diagram for the active step
 function updateStateDiagram(step) {
     const allNodes = document.querySelectorAll(".state-node");
     const allEdges = document.querySelectorAll(".transition-edge");
 
     allNodes.forEach((node) => {
-        node.classList.remove("active-state", "from-state", "accept-active", "reject-active");
+        node.classList.remove("active-state", "from-state", "accept-active");
     });
 
     allEdges.forEach((edge) => {
-        edge.classList.remove("active-edge", "accept-active", "reject-active");
+        edge.classList.remove("active-edge", "accept-active");
         const path = edge.querySelector(".edge-path");
         if (path) {
             path.setAttribute("marker-end", "url(#arrow-default)");
@@ -324,26 +275,16 @@ function updateStateDiagram(step) {
         if (q0Node) q0Node.classList.add("active-state");
         liveStateBadge.textContent = "STATE: q0";
         liveStateBadge.classList.remove("is-accepted", "is-rejected");
-        activeRuleBadge.textContent = "δ(q0, ε, ε) = (q1, Z0)";
-        diagramStatusLine.textContent =
-            "Ready in initial state q0. Enter an expression to trace state transitions.";
+        activeRuleBadge.textContent = "Start state: q0 · Final state: *q6";
+        operationText.textContent =
+            "Enter a string over {a, b} to begin Turing Machine simulation.";
         return;
     }
 
     const fromNode = document.getElementById(`node-${step.from_state}`);
     const toNode = document.getElementById(`node-${step.state}`);
-
-    const svgEdgeId = (
-        step.transition_id === "t_mismatch" ||
-        step.transition_id === "t_invalid" ||
-        step.transition_id === "t_unmatched"
-    )
-        ? "edge-t_reject"
-        : `edge-${step.transition_id}`;
-
-    const activeEdge = document.getElementById(svgEdgeId);
-    const isAccepted = step.state === "q_accept";
-    const isRejected = step.state === "q_reject";
+    const activeEdge = step.edge_id ? document.getElementById(step.edge_id) : null;
+    const isAccepted = step.state === "q6";
 
     if (fromNode && step.from_state !== step.state) {
         fromNode.classList.add("from-state");
@@ -351,8 +292,9 @@ function updateStateDiagram(step) {
 
     if (toNode) {
         toNode.classList.add("active-state");
-        if (isAccepted) toNode.classList.add("accept-active");
-        if (isRejected) toNode.classList.add("reject-active");
+        if (isAccepted) {
+            toNode.classList.add("accept-active");
+        }
     }
 
     if (activeEdge) {
@@ -361,25 +303,21 @@ function updateStateDiagram(step) {
         if (isAccepted) {
             activeEdge.classList.add("accept-active");
             if (path) path.setAttribute("marker-end", "url(#arrow-accept)");
-        } else if (isRejected) {
-            activeEdge.classList.add("reject-active");
-            if (path) path.setAttribute("marker-end", "url(#arrow-reject)");
-        } else {
-            if (path) path.setAttribute("marker-end", "url(#arrow-active)");
+        } else if (path) {
+            path.setAttribute("marker-end", "url(#arrow-active)");
         }
     }
 
-    const stateLabel = formatStateLabel(step.state);
-    liveStateBadge.textContent = `STATE: ${stateLabel}`;
+    liveStateBadge.textContent = `STATE: ${isAccepted ? "*q6" : step.state}`;
     liveStateBadge.classList.toggle("is-accepted", isAccepted);
-    liveStateBadge.classList.toggle("is-rejected", isRejected);
+    liveStateBadge.classList.remove("is-rejected");
 
     activeRuleBadge.textContent = step.rule;
-    diagramStatusLine.textContent =
-        `Transition: ${formatStateLabel(step.from_state)} → ${stateLabel} on '${formatSymbolLabel(step.symbol)}' (${step.operation})`;
+    operationText.textContent = step.step === 0
+        ? step.operation
+        : `${step.from_state} → ${step.state} (${step.operation})`;
 }
 
-// Show selected simulation step across all synchronized views
 function showStep(index) {
     if (index < 0 || index >= traceData.length) {
         return;
@@ -388,15 +326,10 @@ function showStep(index) {
     currentStep = index;
     const step = traceData[currentStep];
 
-    displayStack(step.stack);
-    renderInputTape(currentStep);
+    renderTape(step);
     updateStateDiagram(step);
 
-    operationText.textContent =
-        `${formatSymbolLabel(step.symbol)} → ${step.operation}`;
-
-    stepCounter.textContent =
-        `Step ${currentStep} / ${traceData.length - 1}`;
+    stepCounter.textContent = `Step ${currentStep} / ${traceData.length - 1}`;
 
     const progress = traceData.length > 1
         ? (currentStep / (traceData.length - 1)) * 100
@@ -406,6 +339,7 @@ function showStep(index) {
 
     prevBtn.disabled = currentStep === 0;
     nextBtn.disabled = currentStep === traceData.length - 1;
+    endBtn.disabled = currentStep === traceData.length - 1;
 
     playBtn.textContent =
         animationTimer !== null
@@ -413,51 +347,62 @@ function showStep(index) {
             : (currentStep === traceData.length - 1 ? "Replay" : "Play");
 }
 
-// Display validation result banner
 function displayResult(data) {
     resultCard.classList.remove("hidden", "accepted", "rejected");
 
     if (data.accepted) {
         resultCard.classList.add("accepted");
         resultIcon.textContent = "✓";
-        resultTitle.textContent = "String Accepted";
+        resultTitle.textContent = "String Reversed";
+        resultMessage.textContent = `Halted in final state *q6 after ${data.trace.length - 1} transitions.`;
+        inputValueLabel.textContent = data.input === "" ? "ε (empty)" : data.input;
+        outputValueLabel.textContent = data.output === "" ? "ε (empty)" : data.output;
+        ioSummary.classList.remove("hidden");
     } else {
         resultCard.classList.add("rejected");
         resultIcon.textContent = "✕";
-        resultTitle.textContent = "String Rejected";
+        resultTitle.textContent = "Invalid Input";
+        resultMessage.textContent = data.message;
+        ioSummary.classList.add("hidden");
     }
-
-    resultMessage.textContent = data.message;
 }
 
-// Validate expression client-side (static-host compatible)
-function validateExpression() {
+function runTuringMachine() {
     stopAnimation();
 
-    const expression = expressionInput.value;
-    currentExpression = expression;
+    const text = expressionInput.value.trim();
+    expressionInput.value = text;
 
-    const data = pdaEngine.validate(expression);
-
+    const data = tmEngine.reverse(text);
     displayResult(data);
 
     traceData = data.trace;
     currentStep = 0;
 
-    showStep(0);
+    if (traceData.length === 0) {
+        renderTape(null);
+        updateStateDiagram(null);
+        stepCounter.textContent = "Step 0";
+        progressBar.style.width = "0%";
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        playBtn.disabled = true;
+        endBtn.disabled = true;
+        liveStateBadge.textContent = "INVALID";
+        liveStateBadge.classList.add("is-rejected");
+        return;
+    }
 
+    showStep(0);
     playBtn.disabled = traceData.length <= 1;
-    nextBtn.disabled = traceData.length <= 1;
 }
 
-// Move to next step
 function nextStep() {
     if (currentStep < traceData.length - 1) {
         showStep(currentStep + 1);
     }
 }
 
-// Move to previous step
 function previousStep() {
     stopAnimation();
     if (currentStep > 0) {
@@ -465,7 +410,13 @@ function previousStep() {
     }
 }
 
-// Automatic animation
+function jumpToEnd() {
+    stopAnimation();
+    if (traceData.length > 0) {
+        showStep(traceData.length - 1);
+    }
+}
+
 function playAnimation() {
     if (traceData.length === 0) {
         return;
@@ -488,60 +439,57 @@ function playAnimation() {
         } else {
             stopAnimation();
         }
-    }, 850);
+    }, 360);
 }
 
-// Clear application
 function clearApplication() {
     stopAnimation();
 
     expressionInput.value = "";
-    currentExpression = "";
     traceData = [];
     currentStep = 0;
 
     resultCard.classList.add("hidden");
+    ioSummary.classList.add("hidden");
 
-    displayStack([]);
-    renderInputTape(0);
+    renderTape(null);
     updateStateDiagram(null);
 
-    operationText.textContent = "Enter an expression to begin simulation.";
     stepCounter.textContent = "Step 0";
     progressBar.style.width = "0%";
 
     prevBtn.disabled = true;
     nextBtn.disabled = true;
     playBtn.disabled = true;
+    endBtn.disabled = true;
     playBtn.textContent = "Play";
 }
 
-// Event listeners
-validateBtn.addEventListener("click", validateExpression);
+validateBtn.addEventListener("click", runTuringMachine);
 clearBtn.addEventListener("click", clearApplication);
 nextBtn.addEventListener("click", nextStep);
 prevBtn.addEventListener("click", previousStep);
 playBtn.addEventListener("click", playAnimation);
+endBtn.addEventListener("click", jumpToEnd);
 
-// Example buttons
 document.querySelectorAll(".example-btn").forEach((button) => {
     button.addEventListener("click", () => {
         expressionInput.value = button.dataset.value;
-        validateExpression();
+        runTuringMachine();
     });
 });
 
-// Keyboard shortcuts when not focused inside textarea
+expressionInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        runTuringMachine();
+    }
+});
+
 document.addEventListener("keydown", (event) => {
-    if (document.activeElement === expressionInput) {
-        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-            event.preventDefault();
-            validateExpression();
-        }
+    if (document.activeElement === expressionInput || traceData.length === 0) {
         return;
     }
-
-    if (traceData.length === 0) return;
 
     if (event.key === "ArrowRight") {
         event.preventDefault();
@@ -556,5 +504,4 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
-// Initial display
 clearApplication();

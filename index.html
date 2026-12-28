@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StackCheck | PDA Validator &amp; State Transition Visualizer</title>
-    <link rel="stylesheet" href="static/style.css?v=4">
+    <title>TuringReverse | String Reversal Using Turing Machine</title>
+    <link rel="stylesheet" href="static/style.css?v=5">
 </head>
 
 <body>
 
     <header class="navbar">
-        <div class="logo">Stack<span>Check.</span></div>
+        <div class="logo">Turing<span>Reverse.</span></div>
         <div class="nav-right">
             <span class="nav-pill" id="liveStateBadge">STATE: q0</span>
-            <span class="nav-label">PDA VALIDATOR</span>
+            <span class="nav-label">TURING MACHINE</span>
         </div>
     </header>
 
@@ -21,30 +21,32 @@
 
         <!-- Hero Section -->
         <section class="hero">
-            <p class="eyebrow">PUSHDOWN AUTOMATON SIMULATOR</p>
-            <h1>Balanced Bracket Validator</h1>
+            <p class="eyebrow">TURING MACHINE SIMULATOR</p>
+            <h1>String Reversal Over {a, b}</h1>
             <p class="subtitle">
-                Step through stack operations and active automaton state transitions in real time.
+                Simulate single-tape head movements (L/R), active state transitions, and string reversal step by step.
             </p>
         </section>
 
         <!-- Input Section -->
         <section class="card input-card">
-            <label for="expression">Enter your expression</label>
+            <label for="expression">Enter input string (using a and b)</label>
 
-            <textarea
+            <input
+                type="text"
                 id="expression"
-                placeholder="Example: {a+[b*(c+d)]}"
+                placeholder="Example: aab"
                 spellcheck="false"
-            ></textarea>
+                autocomplete="off"
+            >
 
             <div class="input-info">
-                Supported brackets: <code>()</code>, <code>{}</code>, <code>[]</code> &middot; Letters, digits, and arithmetic/code operators are skipped by the stack.
+                Input alphabet: <code>&Sigma; = {a, b}</code> &middot; Tape alphabet: <code>&Gamma; = {a, b, X, Y, #, B}</code> (<code>B</code> = Blank)
             </div>
 
             <div class="button-group">
                 <button id="validateBtn" class="primary-btn">
-                    Validate Expression
+                    Reverse String
                 </button>
                 <button id="clearBtn" class="secondary-btn">
                     Clear
@@ -53,29 +55,34 @@
 
             <div class="examples">
                 <span>Try examples:</span>
-                <button class="example-btn" data-value="{[()]}">Valid</button>
-                <button class="example-btn" data-value="([)]">Mismatch</button>
-                <button class="example-btn" data-value="((()))">Nested</button>
-                <button class="example-btn" data-value="{a+[b*(c+d)]}">Expression</button>
-                <button class="example-btn" data-value="((()">Unclosed</button>
+                <button class="example-btn" data-value="aab">aab</button>
+                <button class="example-btn" data-value="ab">ab</button>
+                <button class="example-btn" data-value="abba">abba</button>
+                <button class="example-btn" data-value="aaabbb">aaabbb</button>
+                <button class="example-btn" data-value="bababa">bababa</button>
             </div>
         </section>
 
-        <!-- Result Section -->
+        <!-- Output Section -->
         <section id="resultCard" class="card result-card hidden">
             <div id="resultIcon"></div>
-            <div>
+            <div class="result-body">
                 <h2 id="resultTitle"></h2>
                 <p id="resultMessage"></p>
+                <div id="ioSummary" class="io-summary hidden">
+                    <span class="io-chip">Input: <strong id="inputValueLabel"></strong></span>
+                    <span class="io-arrow">&rarr;</span>
+                    <span class="io-chip io-output">Reversed Output: <strong id="outputValueLabel"></strong></span>
+                </div>
             </div>
         </section>
 
-        <!-- Simulation Controls & Tape -->
+        <!-- Simulation Card: Tape + Transition Diagram -->
         <section class="card simulation-card">
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">PDA SIMULATION</p>
-                    <h2>Live Automaton &amp; Stack</h2>
+                    <p class="eyebrow">TURING MACHINE SIMULATION</p>
+                    <h2>Live Tape &amp; State Transition Diagram</h2>
                 </div>
 
                 <div class="progress-section">
@@ -86,139 +93,190 @@
                 </div>
             </div>
 
-            <!-- Input Tape Strip -->
+            <!-- Live Tape with R/W Head -->
             <div class="tape-block">
-                <div class="sub-label">INPUT TAPE</div>
-                <div id="inputTape" class="input-tape">
-                    <span class="tape-empty">Enter an expression to inspect the input tape.</span>
+                <div class="tape-meta-row">
+                    <span class="sub-label">TAPE &amp; READ/WRITE HEAD</span>
+                    <span id="headReadout" class="rule-badge">Head: &mdash; | Read: &mdash; | Write: &mdash; | Move: &mdash;</span>
+                </div>
+                <div id="tapeDisplay" class="tm-tape">
+                    <span class="tape-empty">Enter a string over {a, b} to initialize the Turing Machine tape.</span>
                 </div>
             </div>
 
-            <!-- Synchronized Diagram + Stack Grid -->
-            <div class="sim-grid">
-
-                <!-- State Transition Diagram -->
-                <div class="panel diagram-panel">
-                    <div class="panel-header">
-                        <h3>State Transition Diagram</h3>
-                        <span id="activeRuleBadge" class="rule-badge">&delta;(q0, &epsilon;, &epsilon;) = (q1, Z0)</span>
-                    </div>
-
-                    <div class="svg-wrapper">
-                        <svg id="stateDiagramSvg" viewBox="0 0 700 340" role="img" aria-label="PDA State Transition Diagram">
-                            <defs>
-                                <marker id="arrow-default" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c8ea6"></path>
-                                </marker>
-                                <marker id="arrow-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0369a1"></path>
-                                </marker>
-                                <marker id="arrow-accept" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#15803d"></path>
-                                </marker>
-                                <marker id="arrow-reject" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b91c1c"></path>
-                                </marker>
-                            </defs>
-
-                            <!-- Start pointer -->
-                            <g class="diagram-start">
-                                <line x1="16" y1="170" x2="49" y2="170" class="start-arrow" marker-end="url(#arrow-default)"></line>
-                                <text x="31" y="156" class="edge-label-muted">start</text>
-                            </g>
-
-                            <!-- Transition: t_init (q0 -> q1) -->
-                            <g id="edge-t_init" class="transition-edge">
-                                <path d="M 106 170 L 269 170" class="edge-path" marker-end="url(#arrow-default)"></path>
-                                <rect x="140" y="138" width="96" height="22" rx="6" class="edge-pill"></rect>
-                                <text x="188" y="153" class="edge-label">&epsilon;, &epsilon; / Z0</text>
-                            </g>
-
-                            <!-- Transition: t_push (q1 -> q1 self-loop top-left) -->
-                            <g id="edge-t_push" class="transition-edge">
-                                <path d="M 284 143 C 232 64, 298 46, 304 128" class="edge-path" marker-end="url(#arrow-default)"></path>
-                                <rect x="144" y="20" width="166" height="24" rx="6" class="edge-pill"></rect>
-                                <text x="227" y="36" class="edge-label">PUSH: open, X / open&middot;X</text>
-                            </g>
-
-                            <!-- Transition: t_ignore (q1 -> q1 self-loop top-right) -->
-                            <g id="edge-t_ignore" class="transition-edge">
-                                <path d="M 320 132 C 330 46, 404 62, 342 145" class="edge-path" marker-end="url(#arrow-default)"></path>
-                                <rect x="334" y="20" width="140" height="24" rx="6" class="edge-pill"></rect>
-                                <text x="404" y="36" class="edge-label">SKIP: char, X / X</text>
-                            </g>
-
-                            <!-- Transition: t_pop (q1 -> q1 self-loop bottom) -->
-                            <g id="edge-t_pop" class="transition-edge">
-                                <path d="M 328 202 C 362 288, 260 288, 294 202" class="edge-path" marker-end="url(#arrow-default)"></path>
-                                <rect x="230" y="286" width="162" height="24" rx="6" class="edge-pill"></rect>
-                                <text x="311" y="302" class="edge-label">POP: close, open / &epsilon;</text>
-                            </g>
-
-                            <!-- Transition: t_accept (q1 -> q_accept) -->
-                            <g id="edge-t_accept" class="transition-edge">
-                                <path d="M 346 158 Q 446 122, 548 104" class="edge-path" marker-end="url(#arrow-default)"></path>
-                                <rect x="400" y="84" width="102" height="22" rx="6" class="edge-pill"></rect>
-                                <text x="451" y="99" class="edge-label">&epsilon;, Z0 / Z0</text>
-                            </g>
-
-                            <!-- Transition: t_reject (q1 -> q_reject: mismatch, invalid, unmatched) -->
-                            <g id="edge-t_reject" class="transition-edge">
-                                <path d="M 346 180 Q 446 218, 550 238" class="edge-path" marker-end="url(#arrow-default)"></path>
-                                <rect x="362" y="226" width="174" height="24" rx="6" class="edge-pill"></rect>
-                                <text x="449" y="242" class="edge-label">mismatch / invalid / &ne;Z0</text>
-                            </g>
-
-                            <!-- State Nodes -->
-                            <g id="node-q0" class="state-node">
-                                <circle cx="80" cy="170" r="26" class="state-circle"></circle>
-                                <text x="80" y="175" class="state-name">q0</text>
-                                <text x="80" y="213" class="state-caption">Start</text>
-                            </g>
-
-                            <g id="node-q1" class="state-node">
-                                <circle cx="311" cy="170" r="37" class="state-circle"></circle>
-                                <text x="311" y="166" class="state-name">q1</text>
-                                <text x="311" y="183" class="state-caption">Scan</text>
-                            </g>
-
-                            <g id="node-q_accept" class="state-node">
-                                <circle cx="588" cy="96" r="31" class="state-circle"></circle>
-                                <circle cx="588" cy="96" r="25" class="state-inner-ring"></circle>
-                                <text x="588" y="101" class="state-name">q_acc</text>
-                                <text x="588" y="144" class="state-caption">Accepted</text>
-                            </g>
-
-                            <g id="node-q_reject" class="state-node">
-                                <circle cx="588" cy="248" r="30" class="state-circle"></circle>
-                                <text x="588" y="253" class="state-name">q_rej</text>
-                                <text x="588" y="295" class="state-caption">Rejected</text>
-                            </g>
-                        </svg>
-                    </div>
-
-                    <div id="diagramStatusLine" class="diagram-status">
-                        Ready in initial state <code>q0</code>. Enter an expression to trace state transitions.
-                    </div>
+            <!-- Transition Diagram -->
+            <div class="panel diagram-panel">
+                <div class="panel-header">
+                    <h3>Transition Diagram</h3>
+                    <span id="activeRuleBadge" class="rule-badge">Start state: q0 &middot; Final state: *q6</span>
                 </div>
 
-                <!-- Stack Visualization -->
-                <div class="panel stack-panel">
-                    <div class="panel-header">
-                        <h3>Stack Memory</h3>
-                        <span id="stackTopBadge" class="rule-badge">Top: &mdash;</span>
-                    </div>
+                <div class="svg-wrapper">
+                    <svg id="stateDiagramSvg" viewBox="0 0 760 410" role="img" aria-label="Turing Machine State Transition Diagram">
+                        <defs>
+                            <marker id="arrow-default" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c8ea6"></path>
+                            </marker>
+                            <marker id="arrow-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0369a1"></path>
+                            </marker>
+                            <marker id="arrow-accept" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#15803d"></path>
+                            </marker>
+                        </defs>
 
-                    <div class="stack-area">
-                        <div id="stackDisplay" class="stack-display"></div>
-                        <div class="stack-base">BOTTOM</div>
-                    </div>
+                        <!-- Start arrow on q0 -->
+                        <g class="diagram-start">
+                            <line x1="14" y1="155" x2="52" y2="155" class="start-arrow" marker-end="url(#arrow-default)"></line>
+                            <text x="32" y="142" class="edge-label-muted">start</text>
+                        </g>
 
-                    <div id="operationText" class="operation-text">
-                        Enter an expression to begin simulation.
-                    </div>
+                        <!-- q0 self-loop: a/a,R | b/b,R -->
+                        <g id="edge-q0-self" class="transition-edge">
+                            <path d="M 72 133 C 46 62, 124 62, 98 133" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="25" y="42" width="120" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="85" y="57" class="edge-label">a/a,R &middot; b/b,R</text>
+                        </g>
+
+                        <!-- q0 -> q1: B/#,L -->
+                        <g id="edge-q0-q1" class="transition-edge">
+                            <path d="M 110 155 L 213 155" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="128" y="123" width="68" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="162" y="138" class="edge-label">B/#,L</text>
+                        </g>
+
+                        <!-- q1 self-loop: X/X,L | Y/Y,L -->
+                        <g id="edge-q1-self" class="transition-edge">
+                            <path d="M 232 132 C 206 62, 284 62, 258 132" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="185" y="42" width="120" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="245" y="57" class="edge-label">X/X,L &middot; Y/Y,L</text>
+                        </g>
+
+                        <!-- q1 -> q2: a/X,R -->
+                        <g id="edge-q1-q2" class="transition-edge">
+                            <path d="M 270 146 L 415 95" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="303" y="96" width="68" height="21" rx="6" class="edge-pill"></rect>
+                            <text x="337" y="110" class="edge-label">a/X,R</text>
+                        </g>
+
+                        <!-- q1 -> q3: b/Y,R -->
+                        <g id="edge-q1-q3" class="transition-edge">
+                            <path d="M 270 165 L 415 215" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="303" y="191" width="68" height="21" rx="6" class="edge-pill"></rect>
+                            <text x="337" y="205" class="edge-label">b/Y,R</text>
+                        </g>
+
+                        <!-- q2 self-loop: a,b,X,Y,# / R -->
+                        <g id="edge-q2-self" class="transition-edge">
+                            <path d="M 432 63 C 406 8, 484 8, 458 63" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="378" y="6" width="134" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="445" y="21" class="edge-label">a,b,X,Y,# / R</text>
+                        </g>
+
+                        <!-- q3 self-loop: a,b,X,Y,# / R -->
+                        <g id="edge-q3-self" class="transition-edge">
+                            <path d="M 462 243 C 534 268, 488 320, 449 250" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="446" y="274" width="134" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="513" y="289" class="edge-label">a,b,X,Y,# / R</text>
+                        </g>
+
+                        <!-- q2 -> q4: B/a,L -->
+                        <g id="edge-q2-q4" class="transition-edge">
+                            <path d="M 469 95 L 580 143" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="492" y="96" width="68" height="21" rx="6" class="edge-pill"></rect>
+                            <text x="526" y="110" class="edge-label">B/a,L</text>
+                        </g>
+
+                        <!-- q3 -> q4: B/b,L -->
+                        <g id="edge-q3-q4" class="transition-edge">
+                            <path d="M 469 215 L 580 167" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="492" y="191" width="68" height="21" rx="6" class="edge-pill"></rect>
+                            <text x="526" y="205" class="edge-label">B/b,L</text>
+                        </g>
+
+                        <!-- q4 self-loop: a,b / L -->
+                        <g id="edge-q4-self" class="transition-edge">
+                            <path d="M 632 142 C 702 114, 702 196, 632 168" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="652" y="144" width="84" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="694" y="159" class="edge-label">a,b / L</text>
+                        </g>
+
+                        <!-- q4 -> q1: #/#,L -->
+                        <g id="edge-q4-q1" class="transition-edge">
+                            <path d="M 584 155 L 277 155" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="406" y="144" width="74" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="443" y="159" class="edge-label">#/#,L</text>
+                        </g>
+
+                        <!-- q1 -> q5: B/B,R -->
+                        <g id="edge-q1-q5" class="transition-edge">
+                            <path d="M 245 181 L 245 321" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="210" y="242" width="70" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="245" y="257" class="edge-label">B/B,R</text>
+                        </g>
+
+                        <!-- q5 self-loop: X,Y / B,R -->
+                        <g id="edge-q5-self" class="transition-edge">
+                            <path d="M 223 339 C 152 313, 152 391, 223 365" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="76" y="341" width="94" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="123" y="356" class="edge-label">X,Y / B,R</text>
+                        </g>
+
+                        <!-- q5 -> q6: #/B,R -->
+                        <g id="edge-q5-q6" class="transition-edge">
+                            <path d="M 271 352 L 411 352" class="edge-path" marker-end="url(#arrow-default)"></path>
+                            <rect x="307" y="341" width="72" height="22" rx="6" class="edge-pill"></rect>
+                            <text x="343" y="356" class="edge-label">#/B,R</text>
+                        </g>
+
+                        <!-- State Nodes -->
+                        <g id="node-q0" class="state-node">
+                            <circle cx="85" cy="155" r="25" class="state-circle"></circle>
+                            <text x="85" y="160" class="state-name">q0</text>
+                            <text x="85" y="196" class="state-caption">Find End</text>
+                        </g>
+
+                        <g id="node-q1" class="state-node">
+                            <circle cx="245" cy="155" r="26" class="state-circle"></circle>
+                            <text x="245" y="160" class="state-name">q1</text>
+                            <text x="212" y="196" class="state-caption">Pick</text>
+                        </g>
+
+                        <g id="node-q2" class="state-node">
+                            <circle cx="445" cy="85" r="25" class="state-circle"></circle>
+                            <text x="445" y="90" class="state-name">q2</text>
+                        </g>
+
+                        <g id="node-q3" class="state-node">
+                            <circle cx="445" cy="224" r="25" class="state-circle"></circle>
+                            <text x="445" y="229" class="state-name">q3</text>
+                        </g>
+
+                        <g id="node-q4" class="state-node">
+                            <circle cx="609" cy="155" r="25" class="state-circle"></circle>
+                            <text x="609" y="160" class="state-name">q4</text>
+                            <text x="609" y="196" class="state-caption">Return</text>
+                        </g>
+
+                        <g id="node-q5" class="state-node">
+                            <circle cx="245" cy="352" r="25" class="state-circle"></circle>
+                            <text x="245" y="357" class="state-name">q5</text>
+                            <text x="245" y="393" class="state-caption">Cleanup</text>
+                        </g>
+
+                        <!-- Final state q6 with double circles -->
+                        <g id="node-q6" class="state-node">
+                            <circle cx="445" cy="352" r="28" class="state-circle"></circle>
+                            <circle cx="445" cy="352" r="22" class="state-inner-ring"></circle>
+                            <text x="445" y="357" class="state-name">q6</text>
+                            <text x="445" y="396" class="state-caption">Final (Halt)</text>
+                        </g>
+                    </svg>
                 </div>
 
+                <div id="operationText" class="diagram-status">
+                    Enter a string over {a, b} to begin Turing Machine simulation.
+                </div>
             </div>
 
             <!-- Controls -->
@@ -226,66 +284,112 @@
                 <button id="prevBtn" class="secondary-btn" disabled>Previous</button>
                 <button id="playBtn" class="primary-btn" disabled>Play</button>
                 <button id="nextBtn" class="secondary-btn" disabled>Next Step</button>
+                <button id="endBtn" class="secondary-btn" disabled>Jump to End</button>
             </div>
         </section>
 
-        <!-- PDA Formal Transition Function -->
+        <!-- Textbook-style Transition Table (delta | Gamma) -->
         <section class="card transition-card">
             <div class="section-heading">
                 <div>
                     <p class="eyebrow">TRANSITION FUNCTION</p>
-                    <h2>PDA Transition Rules (&delta;)</h2>
+                    <h2>Transition Table</h2>
                 </div>
+                <span class="table-legend"><code>&rarr;</code> Start State &nbsp;&middot;&nbsp; <code>*</code> Final State</span>
             </div>
 
-            <div class="delta-grid">
-                <div class="delta-group">
-                    <div class="delta-group-title">Initialize &amp; Skip</div>
-                    <div class="delta-brace-block">
-                        <div class="delta-line">&delta;(q0, &epsilon;, &epsilon;) = (q1, Z0)</div>
-                        <div class="delta-line">&delta;(q1, c, X) = (q1, X) <span class="delta-note">c &notin; brackets</span></div>
-                    </div>
-                </div>
-
-                <div class="delta-group">
-                    <div class="delta-group-title">Push Opening Brackets (X &isin; {Z0, (, {, [})</div>
-                    <div class="delta-brace-block">
-                        <div class="delta-line">&delta;(q1, (, X) = (q1, (X)</div>
-                        <div class="delta-line">&delta;(q1, {, X) = (q1, {X)</div>
-                        <div class="delta-line">&delta;(q1, [, X) = (q1, [X)</div>
-                    </div>
-                </div>
-
-                <div class="delta-group">
-                    <div class="delta-group-title">Pop Matching Closing Brackets</div>
-                    <div class="delta-brace-block">
-                        <div class="delta-line">&delta;(q1, ), () = (q1, &epsilon;)</div>
-                        <div class="delta-line">&delta;(q1, }, {) = (q1, &epsilon;)</div>
-                        <div class="delta-line">&delta;(q1, ], [) = (q1, &epsilon;)</div>
-                    </div>
-                </div>
-
-                <div class="delta-group">
-                    <div class="delta-group-title">Accept &amp; Reject Transitions</div>
-                    <div class="delta-brace-block">
-                        <div class="delta-line delta-line-accept">&delta;(q1, &epsilon;, Z0) = (q_acc, Z0)</div>
-                        <div class="delta-line delta-line-reject">&delta;(q1, ), X) = (q_rej, X) <span class="delta-note">X &ne; (</span></div>
-                        <div class="delta-line delta-line-reject">&delta;(q1, }, X) = (q_rej, X) <span class="delta-note">X &ne; {</span></div>
-                        <div class="delta-line delta-line-reject">&delta;(q1, ], X) = (q_rej, X) <span class="delta-note">X &ne; [</span></div>
-                        <div class="delta-line delta-line-reject">&delta;(q1, &epsilon;, X) = (q_rej, X) <span class="delta-note">END, X &ne; Z0</span></div>
-                        <div class="delta-line delta-line-reject">&delta;(q1, u, X) = (q_rej, X) <span class="delta-note">unsupported u</span></div>
-                    </div>
-                </div>
+            <div class="table-wrapper">
+                <table class="tm-table">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" class="delta-corner">&delta;</th>
+                            <th colspan="6" class="gamma-header">&Gamma; (Tape Alphabet)</th>
+                        </tr>
+                        <tr>
+                            <th>a</th>
+                            <th>b</th>
+                            <th>X</th>
+                            <th>Y</th>
+                            <th>#</th>
+                            <th>B</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="state-col"><span class="start-arrow-sym">&rarr;</span>q0</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>(q1, #, L)</td>
+                        </tr>
+                        <tr>
+                            <td class="state-col">q1</td>
+                            <td>(q2, X, R)</td>
+                            <td>(q3, Y, R)</td>
+                            <td>(q1, X, L)</td>
+                            <td>(q1, Y, L)</td>
+                            <td>&mdash;</td>
+                            <td>(q5, B, R)</td>
+                        </tr>
+                        <tr>
+                            <td class="state-col">q2</td>
+                            <td>(q2, a, R)</td>
+                            <td>(q2, b, R)</td>
+                            <td>(q2, X, R)</td>
+                            <td>(q2, Y, R)</td>
+                            <td>(q2, #, R)</td>
+                            <td>(q4, a, L)</td>
+                        </tr>
+                        <tr>
+                            <td class="state-col">q3</td>
+                            <td>(q3, a, R)</td>
+                            <td>(q3, b, R)</td>
+                            <td>(q3, X, R)</td>
+                            <td>(q3, Y, R)</td>
+                            <td>(q3, #, R)</td>
+                            <td>(q4, b, L)</td>
+                        </tr>
+                        <tr>
+                            <td class="state-col">q4</td>
+                            <td>(q4, a, L)</td>
+                            <td>(q4, b, L)</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>(q1, #, L)</td>
+                            <td>&mdash;</td>
+                        </tr>
+                        <tr>
+                            <td class="state-col">q5</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>(q5, B, R)</td>
+                            <td>(q5, B, R)</td>
+                            <td>(q6, B, R)</td>
+                            <td>&mdash;</td>
+                        </tr>
+                        <tr class="final-state-row">
+                            <td class="state-col"><span class="final-star">*</span>q6</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
         <footer>
-            StackCheck &mdash; Balanced Parentheses Checker Using Pushdown Automaton
+            TuringReverse &mdash; String Reversal Using Turing Machine
         </footer>
 
     </main>
 
-    <script src="static/script.js?v=4"></script>
+    <script src="static/script.js?v=5"></script>
 
 </body>
 </html>
