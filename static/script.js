@@ -18,8 +18,6 @@ const diagramStatusLine = document.getElementById("diagramStatusLine");
 
 const inputTape = document.getElementById("inputTape");
 const transitionChain = document.getElementById("transitionChain");
-const transitionRulesBody = document.getElementById("transitionRulesBody");
-const traceBody = document.getElementById("traceBody");
 
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
@@ -378,19 +376,6 @@ function updateStateDiagram(step) {
         `Transition: ${formatStateLabel(step.from_state)} → ${stateLabel} on '${formatSymbolLabel(step.symbol)}' (${step.operation})`;
 }
 
-// Highlight the active row in the formal delta transition table
-function updateTransitionRulesTable(step) {
-    const rows = transitionRulesBody.querySelectorAll("tr");
-    rows.forEach((row) => {
-        row.classList.remove("active-rule", "is-accepted", "is-rejected");
-        if (step && row.dataset.transition === step.transition_id) {
-            row.classList.add("active-rule");
-            if (step.state === "q_accept") row.classList.add("is-accepted");
-            if (step.state === "q_reject") row.classList.add("is-rejected");
-        }
-    });
-}
-
 // Render step-by-step state transition progression diagram
 function renderTransitionChain() {
     transitionChain.replaceChildren();
@@ -475,62 +460,6 @@ function renderTransitionChain() {
     }
 }
 
-// Display processing trace table
-function displayTrace() {
-    traceBody.replaceChildren();
-
-    if (traceData.length === 0) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 6;
-        cell.className = "empty-row";
-        cell.textContent = "No simulation data available.";
-        row.appendChild(cell);
-        traceBody.appendChild(row);
-        return;
-    }
-
-    traceData.forEach((step, index) => {
-        const row = document.createElement("tr");
-        row.className = "clickable-row";
-        if (index === currentStep) {
-            row.classList.add("active-row");
-        }
-
-        const values = [
-            step.step,
-            `${formatStateLabel(step.from_state)} → ${formatStateLabel(step.state)}`,
-            formatSymbolLabel(step.symbol),
-            step.operation,
-            step.stack.join(" "),
-            step.status
-        ];
-
-        values.forEach((value, columnIndex) => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-
-            if (columnIndex === 5) {
-                if (step.status === "Accepted") {
-                    cell.classList.add("status-accepted");
-                }
-                if (step.status === "Rejected") {
-                    cell.classList.add("status-rejected");
-                }
-            }
-
-            row.appendChild(cell);
-        });
-
-        row.addEventListener("click", () => {
-            stopAnimation();
-            showStep(index);
-        });
-
-        traceBody.appendChild(row);
-    });
-}
-
 // Show selected simulation step across all synchronized views
 function showStep(index) {
     if (index < 0 || index >= traceData.length) {
@@ -543,9 +472,7 @@ function showStep(index) {
     displayStack(step.stack);
     renderInputTape(currentStep);
     updateStateDiagram(step);
-    updateTransitionRulesTable(step);
     renderTransitionChain();
-    displayTrace();
 
     operationText.textContent =
         `${formatSymbolLabel(step.symbol)} → ${step.operation}`;
@@ -660,9 +587,7 @@ function clearApplication() {
     displayStack([]);
     renderInputTape(0);
     updateStateDiagram(null);
-    updateTransitionRulesTable(null);
     renderTransitionChain();
-    displayTrace();
 
     operationText.textContent = "Enter an expression to begin simulation.";
     stepCounter.textContent = "Step 0";

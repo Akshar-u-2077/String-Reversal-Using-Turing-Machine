@@ -817,10 +817,6 @@ button:disabled {
 }
 
 /* Tables */
-.trace-card {
-    overflow: hidden;
-}
-
 .table-wrapper {
     overflow-x: auto;
     border: 1px solid var(--border);
@@ -855,41 +851,16 @@ tbody tr:last-child td {
     border-bottom: none;
 }
 
-#traceBody tr.clickable-row {
-    cursor: pointer;
-}
-
-#traceBody tr.clickable-row:hover td {
-    background: var(--bg-row-alt);
-}
-
-#traceBody tr.active-row td,
-.rules-table tbody tr.active-rule td {
-    background: var(--accent-soft);
-    font-weight: 600;
-}
-
-.rules-table tbody tr.active-rule.is-accepted td {
-    background: var(--accept-soft);
-}
-
-.rules-table tbody tr.active-rule.is-rejected td {
-    background: var(--reject-soft);
-}
-
-.empty-row {
+.rules-table th:not(:first-child),
+.rules-table td:not(:first-child) {
     text-align: center;
-    color: var(--text-muted);
-    padding: 20px;
 }
 
-.status-accepted,
 .text-accept {
     color: var(--accept);
     font-weight: 700;
 }
 
-.status-rejected,
 .text-reject {
     color: var(--reject);
     font-weight: 700;

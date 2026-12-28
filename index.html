@@ -229,12 +229,12 @@
             </div>
         </section>
 
-        <!-- Step-by-Step Transition Diagram (Progression Chain + Delta Table) -->
+        <!-- Transition Diagram & Simple Static Transition Table -->
         <section class="card transition-card">
             <div class="section-heading">
                 <div>
                     <p class="eyebrow">TRANSITION DIAGRAM</p>
-                    <h2>Step-by-Step State Progression &amp; &delta;-Rules</h2>
+                    <h2>Step Transition Flow &amp; State Transition Table</h2>
                 </div>
             </div>
 
@@ -243,116 +243,74 @@
                 <div class="chain-empty">Validate an expression to view the step-by-step transition flow.</div>
             </div>
 
-            <div class="sub-label rules-heading">FORMAL TRANSITION FUNCTION (&delta;)</div>
+            <div class="sub-label rules-heading">STATE TRANSITION TABLE</div>
             <div class="table-wrapper">
                 <table class="rules-table">
                     <thead>
                         <tr>
-                            <th>Transition</th>
-                            <th>From</th>
-                            <th>Input</th>
-                            <th>Stack Top</th>
-                            <th>Next State</th>
-                            <th>Stack Action</th>
+                            <th>Input Symbol</th>
+                            <th>q0</th>
+                            <th>q1</th>
+                            <th>q_acc</th>
+                            <th>q_rej</th>
                         </tr>
                     </thead>
-                    <tbody id="transitionRulesBody">
-                        <tr data-transition="t_init">
-                            <td><code>t_init</code></td>
-                            <td><code>q0</code></td>
-                            <td><code>&epsilon; (START)</code></td>
-                            <td><code>&epsilon;</code></td>
+                    <tbody>
+                        <tr>
+                            <td><code>START (&epsilon;)</code></td>
                             <td><code>q1</code></td>
-                            <td>Push <code>Z0</code></td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
                         </tr>
-                        <tr data-transition="t_push">
-                            <td><code>t_push</code></td>
-                            <td><code>q1</code></td>
+                        <tr>
                             <td><code>( , { , [</code></td>
-                            <td><code>X</code></td>
+                            <td>&mdash;</td>
                             <td><code>q1</code></td>
-                            <td>Push bracket <code>open</code></td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
                         </tr>
-                        <tr data-transition="t_pop">
-                            <td><code>t_pop</code></td>
+                        <tr>
+                            <td><code>) , } , ]</code> (matching)</td>
+                            <td>&mdash;</td>
                             <td><code>q1</code></td>
-                            <td><code>) , } , ]</code></td>
-                            <td><code>matching open</code></td>
-                            <td><code>q1</code></td>
-                            <td>Pop top bracket</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
                         </tr>
-                        <tr data-transition="t_ignore">
-                            <td><code>t_ignore</code></td>
+                        <tr>
+                            <td>Non-bracket character</td>
+                            <td>&mdash;</td>
                             <td><code>q1</code></td>
-                            <td><code>non-bracket</code></td>
-                            <td><code>X</code></td>
-                            <td><code>q1</code></td>
-                            <td>Keep stack unchanged</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
                         </tr>
-                        <tr data-transition="t_accept">
-                            <td><code>t_accept</code></td>
-                            <td><code>q1</code></td>
-                            <td><code>&epsilon; (END)</code></td>
-                            <td><code>Z0</code></td>
+                        <tr>
+                            <td><code>) , } , ]</code> (mismatch)</td>
+                            <td>&mdash;</td>
+                            <td><code class="text-reject">q_rej</code></td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                        </tr>
+                        <tr>
+                            <td>Unsupported character</td>
+                            <td>&mdash;</td>
+                            <td><code class="text-reject">q_rej</code></td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
+                        </tr>
+                        <tr>
+                            <td><code>END (&epsilon;)</code> (stack = Z0)</td>
+                            <td>&mdash;</td>
                             <td><code class="text-accept">q_acc</code></td>
-                            <td>Accept (stack empty of brackets)</td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
                         </tr>
-                        <tr data-transition="t_mismatch">
-                            <td><code>t_mismatch</code></td>
-                            <td><code>q1</code></td>
-                            <td><code>) , } , ]</code></td>
-                            <td><code>&ne; open</code></td>
-                            <td><code class="text-reject">q_rej</code></td>
-                            <td>Reject (mismatched closing bracket)</td>
-                        </tr>
-                        <tr data-transition="t_invalid">
-                            <td><code>t_invalid</code></td>
-                            <td><code>q1</code></td>
-                            <td><code>unsupported</code></td>
-                            <td><code>X</code></td>
-                            <td><code class="text-reject">q_rej</code></td>
-                            <td>Reject (unsupported character)</td>
-                        </tr>
-                        <tr data-transition="t_unmatched">
-                            <td><code>t_unmatched</code></td>
-                            <td><code>q1</code></td>
-                            <td><code>&epsilon; (END)</code></td>
-                            <td><code>&ne; Z0</code></td>
-                            <td><code class="text-reject">q_rej</code></td>
-                            <td>Reject (unclosed opening brackets)</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Processing Trace -->
-        <section class="card trace-card">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">PROCESS LOG</p>
-                    <h2>Step-by-Step Trace</h2>
-                </div>
-            </div>
-
-            <div class="table-wrapper">
-                <table>
-                    <thead>
                         <tr>
-                            <th>Step</th>
-                            <th>State</th>
-                            <th>Symbol</th>
-                            <th>Operation</th>
-                            <th>Stack</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="traceBody">
-                        <tr>
-                            <td colspan="6" class="empty-row">
-                                No simulation data available.
-                            </td>
+                            <td><code>END (&epsilon;)</code> (stack &ne; Z0)</td>
+                            <td>&mdash;</td>
+                            <td><code class="text-reject">q_rej</code></td>
+                            <td>&mdash;</td>
+                            <td>&mdash;</td>
                         </tr>
                     </tbody>
                 </table>
