@@ -17,7 +17,6 @@ const activeRuleBadge = document.getElementById("activeRuleBadge");
 const diagramStatusLine = document.getElementById("diagramStatusLine");
 
 const inputTape = document.getElementById("inputTape");
-const transitionChain = document.getElementById("transitionChain");
 
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
@@ -64,7 +63,7 @@ class BalancedParenthesesPDA {
             state: "q1",
             transition_id: "t_init",
             stack_top: "ε",
-            rule: "δ(q0, ε, ε) → (q1, Z0)"
+            rule: "δ(q0, ε, ε) = (q1, Z0)"
         }];
 
         for (let i = 0; i < expression.length; i++) {
@@ -84,7 +83,7 @@ class BalancedParenthesesPDA {
                 status = "Running";
                 nextState = "q1";
                 transitionId = "t_push";
-                rule = `δ(q1, ${symbol}, ${stackTop}) → (q1, ${symbol}${stackTop})`;
+                rule = `δ(q1, ${symbol}, ${stackTop}) = (q1, ${symbol}${stackTop})`;
             } else if (Object.prototype.hasOwnProperty.call(this.CLOSING, symbol)) {
                 if (stackTop === this.CLOSING[symbol]) {
                     stack.pop();
@@ -92,7 +91,7 @@ class BalancedParenthesesPDA {
                     status = "Running";
                     nextState = "q1";
                     transitionId = "t_pop";
-                    rule = `δ(q1, ${symbol}, ${stackTop}) → (q1, ε)`;
+                    rule = `δ(q1, ${symbol}, ${stackTop}) = (q1, ε)`;
                 } else {
                     operation = `Mismatch: ${symbol} does not match stack top`;
                     trace.push({
@@ -105,7 +104,7 @@ class BalancedParenthesesPDA {
                         state: "q_reject",
                         transition_id: "t_mismatch",
                         stack_top: stackTop,
-                        rule: `δ(q1, ${symbol}, ${stackTop}) → (q_reject, ${stackTop})`
+                        rule: `δ(q1, ${symbol}, ${stackTop}) = (q_rej, ${stackTop})`
                     });
 
                     return {
@@ -126,7 +125,7 @@ class BalancedParenthesesPDA {
                     state: "q_reject",
                     transition_id: "t_invalid",
                     stack_top: stackTop,
-                    rule: `δ(q1, ${symbol}, ${stackTop}) → (q_reject, ${stackTop})`
+                    rule: `δ(q1, ${symbol}, ${stackTop}) = (q_rej, ${stackTop})`
                 });
 
                 return {
@@ -139,7 +138,7 @@ class BalancedParenthesesPDA {
                 status = "Running";
                 nextState = "q1";
                 transitionId = "t_ignore";
-                rule = `δ(q1, ${symbol}, ${stackTop}) → (q1, ${stackTop})`;
+                rule = `δ(q1, ${symbol}, ${stackTop}) = (q1, ${stackTop})`;
             }
 
             trace.push({
@@ -165,8 +164,8 @@ class BalancedParenthesesPDA {
         const finalState = accepted ? "q_accept" : "q_reject";
         const finalTransition = accepted ? "t_accept" : "t_unmatched";
         const finalRule = accepted
-            ? "δ(q1, ε, Z0) → (q_accept, Z0)"
-            : `δ(q1, ε, ${finalTop}) → (q_reject, ${finalTop})`;
+            ? "δ(q1, ε, Z0) = (q_acc, Z0)"
+            : `δ(q1, ε, ${finalTop}) = (q_rej, ${finalTop})`;
 
         trace.push({
             step: expression.length + 1,
@@ -325,7 +324,7 @@ function updateStateDiagram(step) {
         if (q0Node) q0Node.classList.add("active-state");
         liveStateBadge.textContent = "STATE: q0";
         liveStateBadge.classList.remove("is-accepted", "is-rejected");
-        activeRuleBadge.textContent = "δ(q0, ε, ε) → (q1, Z0)";
+        activeRuleBadge.textContent = "δ(q0, ε, ε) = (q1, Z0)";
         diagramStatusLine.textContent =
             "Ready in initial state q0. Enter an expression to trace state transitions.";
         return;
@@ -380,94 +379,6 @@ function updateStateDiagram(step) {
         `Transition: ${formatStateLabel(step.from_state)} → ${stateLabel} on '${formatSymbolLabel(step.symbol)}' (${step.operation})`;
 }
 
-// Render step-by-step state transition progression diagram
-function renderTransitionChain() {
-    if (!transitionChain) {
-        return;
-    }
-
-    transitionChain.replaceChildren();
-
-    if (traceData.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "chain-empty";
-        empty.textContent = "Validate an expression to view the step-by-step transition flow.";
-        transitionChain.appendChild(empty);
-        return;
-    }
-
-    // Initial q0 node before step 0
-    const startNode = document.createElement("div");
-    startNode.className = "chain-node is-visited";
-    startNode.title = "Initial state q0";
-    const startState = document.createElement("span");
-    startState.className = "chain-state";
-    startState.textContent = "q0";
-    const startMeta = document.createElement("span");
-    startMeta.className = "chain-step-meta";
-    startMeta.textContent = "Init";
-    startNode.append(startState, startMeta);
-    startNode.addEventListener("click", () => {
-        stopAnimation();
-        showStep(0);
-    });
-    transitionChain.appendChild(startNode);
-
-    traceData.forEach((step, index) => {
-        const arrow = document.createElement("div");
-        arrow.className = "chain-arrow";
-        if (index === currentStep) {
-            arrow.classList.add("is-active");
-            if (step.state === "q_accept") arrow.classList.add("is-accepted");
-            if (step.state === "q_reject") arrow.classList.add("is-rejected");
-        }
-
-        const symSpan = document.createElement("span");
-        symSpan.className = "chain-arrow-symbol";
-        symSpan.textContent = formatSymbolLabel(step.symbol);
-
-        const glyphSpan = document.createElement("span");
-        glyphSpan.className = "chain-arrow-glyph";
-        glyphSpan.textContent = "→";
-
-        arrow.append(symSpan, glyphSpan);
-        transitionChain.appendChild(arrow);
-
-        const node = document.createElement("button");
-        node.type = "button";
-        node.className = "chain-node";
-        if (index <= currentStep) {
-            node.classList.add("is-visited");
-        }
-        if (index === currentStep) {
-            node.classList.add("is-active");
-            if (step.state === "q_accept") node.classList.add("is-accepted");
-            if (step.state === "q_reject") node.classList.add("is-rejected");
-        }
-
-        const stateEl = document.createElement("span");
-        stateEl.className = "chain-state";
-        stateEl.textContent = formatStateLabel(step.state);
-
-        const metaEl = document.createElement("span");
-        metaEl.className = "chain-step-meta";
-        metaEl.textContent = `Step ${step.step}`;
-
-        node.append(stateEl, metaEl);
-        node.addEventListener("click", () => {
-            stopAnimation();
-            showStep(index);
-        });
-
-        transitionChain.appendChild(node);
-    });
-
-    const activeNode = transitionChain.querySelector(".chain-node.is-active");
-    if (activeNode) {
-        activeNode.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-    }
-}
-
 // Show selected simulation step across all synchronized views
 function showStep(index) {
     if (index < 0 || index >= traceData.length) {
@@ -480,7 +391,6 @@ function showStep(index) {
     displayStack(step.stack);
     renderInputTape(currentStep);
     updateStateDiagram(step);
-    renderTransitionChain();
 
     operationText.textContent =
         `${formatSymbolLabel(step.symbol)} → ${step.operation}`;
@@ -595,7 +505,6 @@ function clearApplication() {
     displayStack([]);
     renderInputTape(0);
     updateStateDiagram(null);
-    renderTransitionChain();
 
     operationText.textContent = "Enter an expression to begin simulation.";
     stepCounter.textContent = "Step 0";

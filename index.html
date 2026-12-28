@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>StackCheck | PDA Validator &amp; State Transition Visualizer</title>
-    <link rel="stylesheet" href="static/style.css?v=3">
+    <link rel="stylesheet" href="static/style.css?v=4">
 </head>
 
 <body>
@@ -24,7 +24,7 @@
             <p class="eyebrow">PUSHDOWN AUTOMATON SIMULATOR</p>
             <h1>Balanced Bracket Validator</h1>
             <p class="subtitle">
-                Step through stack operations, active automaton states, and formal transitions in real time.
+                Step through stack operations and active automaton state transitions in real time.
             </p>
         </section>
 
@@ -39,7 +39,7 @@
             ></textarea>
 
             <div class="input-info">
-                Supported brackets: <code>()</code>, <code>{}</code>, <code>[]</code> &middot; Letters, digits, and arithmetic/code operators are preserved and skipped by the stack.
+                Supported brackets: <code>()</code>, <code>{}</code>, <code>[]</code> &middot; Letters, digits, and arithmetic/code operators are skipped by the stack.
             </div>
 
             <div class="button-group">
@@ -101,7 +101,7 @@
                 <div class="panel diagram-panel">
                     <div class="panel-header">
                         <h3>State Transition Diagram</h3>
-                        <span id="activeRuleBadge" class="rule-badge">&delta;(q0, &epsilon;, &epsilon;) &rarr; (q1, Z0)</span>
+                        <span id="activeRuleBadge" class="rule-badge">&delta;(q0, &epsilon;, &epsilon;) = (q1, Z0)</span>
                     </div>
 
                     <div class="svg-wrapper">
@@ -229,124 +229,54 @@
             </div>
         </section>
 
-        <!-- Transition Diagram & Simple Static Transition Table -->
+        <!-- PDA Formal Transition Function -->
         <section class="card transition-card">
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">TRANSITION DIAGRAM</p>
-                    <h2>Step Transition Flow &amp; State Transition Table</h2>
+                    <p class="eyebrow">TRANSITION FUNCTION</p>
+                    <h2>PDA Transition Rules (&delta;)</h2>
                 </div>
             </div>
 
-            <div class="sub-label">STEP TRANSITION FLOW (CLICK ANY NODE TO JUMP)</div>
-            <div id="transitionChain" class="transition-chain">
-                <div class="chain-empty">Validate an expression to view the step-by-step transition flow.</div>
-            </div>
-
-            <div class="sub-label rules-heading">STATE TRANSITION TABLE</div>
-            <div class="table-wrapper">
-                <table class="rules-table">
-                    <thead>
-                        <tr>
-                            <th>Input Symbol</th>
-                            <th>q0</th>
-                            <th>q1</th>
-                            <th>q_acc</th>
-                            <th>q_rej</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>START (&epsilon;)</code></td>
-                            <td><code>q1</code></td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                        </tr>
-                        <tr>
-                            <td><code>( , { , [</code></td>
-                            <td>&mdash;</td>
-                            <td><code>q1</code></td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                        </tr>
-                        <tr>
-                            <td><code>) , } , ]</code> (matching)</td>
-                            <td>&mdash;</td>
-                            <td><code>q1</code></td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                        </tr>
-                        <tr>
-                            <td>Non-bracket character</td>
-                            <td>&mdash;</td>
-                            <td><code>q1</code></td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                        </tr>
-                        <tr>
-                            <td><code>) , } , ]</code> (mismatch)</td>
-                            <td>&mdash;</td>
-                            <td><code class="text-reject">q_rej</code></td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                        </tr>
-                        <tr>
-                            <td>Unsupported character</td>
-                            <td>&mdash;</td>
-                            <td><code class="text-reject">q_rej</code></td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                        </tr>
-                        <tr>
-                            <td><code>END (&epsilon;)</code> (stack = Z0)</td>
-                            <td>&mdash;</td>
-                            <td><code class="text-accept">q_acc</code></td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                        </tr>
-                        <tr>
-                            <td><code>END (&epsilon;)</code> (stack &ne; Z0)</td>
-                            <td>&mdash;</td>
-                            <td><code class="text-reject">q_rej</code></td>
-                            <td>&mdash;</td>
-                            <td>&mdash;</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- PDA Information Section -->
-        <section class="card info-card">
-            <p class="eyebrow">THEORY OF COMPUTATION</p>
-            <h2>How does our PDA work?</h2>
-            <p class="subtitle">
-                A Pushdown Automaton uses states and a LIFO stack to track nested opening brackets and verify balanced closure.
-            </p>
-
-            <div class="info-grid">
-                <div class="info-item">
-                    <h3>PUSH (q1 &rarr; q1)</h3>
-                    <p>Opening brackets <code>(</code>, <code>{</code>, <code>[</code> are pushed onto the stack while staying in <code>q1</code>.</p>
+            <div class="delta-grid">
+                <div class="delta-group">
+                    <div class="delta-group-title">Initialize &amp; Skip</div>
+                    <div class="delta-brace-block">
+                        <div class="delta-line">&delta;(q0, &epsilon;, &epsilon;) = (q1, Z0)</div>
+                        <div class="delta-line">&delta;(q1, c, X) = (q1, X) <span class="delta-note">c &notin; brackets</span></div>
+                    </div>
                 </div>
 
-                <div class="info-item">
-                    <h3>POP (q1 &rarr; q1)</h3>
-                    <p>Matching closing brackets pop the top element; mismatches transition immediately to <code>q_rej</code>.</p>
+                <div class="delta-group">
+                    <div class="delta-group-title">Push Opening Brackets (X &isin; {Z0, (, {, [})</div>
+                    <div class="delta-brace-block">
+                        <div class="delta-line">&delta;(q1, (, X) = (q1, (X)</div>
+                        <div class="delta-line">&delta;(q1, {, X) = (q1, {X)</div>
+                        <div class="delta-line">&delta;(q1, [, X) = (q1, [X)</div>
+                    </div>
                 </div>
 
-                <div class="info-item">
-                    <h3>ACCEPT (q1 &rarr; q_acc)</h3>
-                    <p>When input reaches <code>END</code> and only bottom marker <code>Z0</code> remains, the PDA enters <code>q_acc</code>.</p>
+                <div class="delta-group">
+                    <div class="delta-group-title">Pop Matching Closing Brackets</div>
+                    <div class="delta-brace-block">
+                        <div class="delta-line">&delta;(q1, ), () = (q1, &epsilon;)</div>
+                        <div class="delta-line">&delta;(q1, }, {) = (q1, &epsilon;)</div>
+                        <div class="delta-line">&delta;(q1, ], [) = (q1, &epsilon;)</div>
+                    </div>
+                </div>
+
+                <div class="delta-group">
+                    <div class="delta-group-title">Accept &amp; Reject Transitions</div>
+                    <div class="delta-brace-block">
+                        <div class="delta-line delta-line-accept">&delta;(q1, &epsilon;, Z0) = (q_acc, Z0)</div>
+                        <div class="delta-line delta-line-reject">&delta;(q1, ), X) = (q_rej, X) <span class="delta-note">X &ne; (</span></div>
+                        <div class="delta-line delta-line-reject">&delta;(q1, }, X) = (q_rej, X) <span class="delta-note">X &ne; {</span></div>
+                        <div class="delta-line delta-line-reject">&delta;(q1, ], X) = (q_rej, X) <span class="delta-note">X &ne; [</span></div>
+                        <div class="delta-line delta-line-reject">&delta;(q1, &epsilon;, X) = (q_rej, X) <span class="delta-note">END, X &ne; Z0</span></div>
+                        <div class="delta-line delta-line-reject">&delta;(q1, u, X) = (q_rej, X) <span class="delta-note">unsupported u</span></div>
+                    </div>
                 </div>
             </div>
-
-            <p class="subtitle formal-note">
-                States: <code>Q = {q0, q1, q_acc, q_rej}</code> &middot;
-                Initial stack symbol: <code>Z0</code> &middot;
-                Accepting state: <code>q_acc</code>
-            </p>
         </section>
 
         <footer>
@@ -355,7 +285,7 @@
 
     </main>
 
-    <script src="static/script.js?v=3"></script>
+    <script src="static/script.js?v=4"></script>
 
 </body>
 </html>
