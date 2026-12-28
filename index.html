@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StackCheck | PDA Validator &amp; State Transition Visualizer</title>
+    <link rel="stylesheet" href="static/style.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="logo">Stack<span>Check.</span></div>
+        <div class="nav-right">
+            <span class="nav-pill" id="liveStateBadge">STATE: q0</span>
+            <span class="nav-label">PDA VALIDATOR</span>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Hero Section -->
+        <section class="hero">
+            <p class="eyebrow">PUSHDOWN AUTOMATON SIMULATOR</p>
+            <h1>Balanced Bracket Validator</h1>
+            <p class="subtitle">
+                Step through stack operations, active automaton states, and formal transitions in real time.
+            </p>
+        </section>
+
+        <!-- Input Section -->
+        <section class="card input-card">
+            <label for="expression">Enter your expression</label>
+
+            <textarea
+                id="expression"
+                placeholder="Example: {a+[b*(c+d)]}"
+                spellcheck="false"
+            ></textarea>
+
+            <div class="input-info">
+                Supported brackets: <code>()</code>, <code>{}</code>, <code>[]</code> &middot; Letters, digits, and arithmetic/code operators are preserved and skipped by the stack.
+            </div>
+
+            <div class="button-group">
+                <button id="validateBtn" class="primary-btn">
+                    Validate Expression
+                </button>
+                <button id="clearBtn" class="secondary-btn">
+                    Clear
+                </button>
+            </div>
+
+            <div class="examples">
+                <span>Try examples:</span>
+                <button class="example-btn" data-value="{[()]}">Valid</button>
+                <button class="example-btn" data-value="([)]">Mismatch</button>
+                <button class="example-btn" data-value="((()))">Nested</button>
+                <button class="example-btn" data-value="{a+[b*(c+d)]}">Expression</button>
+                <button class="example-btn" data-value="((()">Unclosed</button>
+            </div>
+        </section>
+
+        <!-- Result Section -->
+        <section id="resultCard" class="card result-card hidden">
+            <div id="resultIcon"></div>
+            <div>
+                <h2 id="resultTitle"></h2>
+                <p id="resultMessage"></p>
+            </div>
+        </section>
+
+        <!-- Simulation Controls & Tape -->
+        <section class="card simulation-card">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">PDA SIMULATION</p>
+                    <h2>Live Automaton &amp; Stack</h2>
+                </div>
+
+                <div class="progress-section">
+                    <span id="stepCounter">Step 0</span>
+                    <div class="progress-track">
+                        <div id="progressBar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Tape Strip -->
+            <div class="tape-block">
+                <div class="sub-label">INPUT TAPE</div>
+                <div id="inputTape" class="input-tape">
+                    <span class="tape-empty">Enter an expression to inspect the input tape.</span>
+                </div>
+            </div>
+
+            <!-- Synchronized Diagram + Stack Grid -->
+            <div class="sim-grid">
+
+                <!-- State Transition Diagram -->
+                <div class="panel diagram-panel">
+                    <div class="panel-header">
+                        <h3>State Transition Diagram</h3>
+                        <span id="activeRuleBadge" class="rule-badge">&delta;(q0, &epsilon;, &epsilon;) &rarr; (q1, Z0)</span>
+                    </div>
+
+                    <div class="svg-wrapper">
+                        <svg id="stateDiagramSvg" viewBox="0 0 700 340" role="img" aria-label="PDA State Transition Diagram">
+                            <defs>
+                                <marker id="arrow-default" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c8ea6"></path>
+                                </marker>
+                                <marker id="arrow-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0369a1"></path>
+                                </marker>
+                                <marker id="arrow-accept" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#15803d"></path>
+                                </marker>
+                                <marker id="arrow-reject" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b91c1c"></path>
+                                </marker>
+                            </defs>
+
+                            <!-- Start pointer -->
+                            <g class="diagram-start">
+                                <line x1="16" y1="170" x2="49" y2="170" class="start-arrow" marker-end="url(#arrow-default)"></line>
+                                <text x="31" y="156" class="edge-label-muted">start</text>
+                            </g>
+
+                            <!-- Transition: t_init (q0 -> q1) -->
+                            <g id="edge-t_init" class="transition-edge">
+                                <path d="M 106 170 L 269 170" class="edge-path" marker-end="url(#arrow-default)"></path>
+                                <rect x="140" y="138" width="96" height="22" rx="6" class="edge-pill"></rect>
+                                <text x="188" y="153" class="edge-label">&epsilon;, &epsilon; / Z0</text>
+                            </g>
+
+                            <!-- Transition: t_push (q1 -> q1 self-loop top-left) -->
+                            <g id="edge-t_push" class="transition-edge">
+                                <path d="M 284 143 C 232 64, 298 46, 304 128" class="edge-path" marker-end="url(#arrow-default)"></path>
+                                <rect x="144" y="20" width="166" height="24" rx="6" class="edge-pill"></rect>
+                                <text x="227" y="36" class="edge-label">PUSH: open, X / open&middot;X</text>
+                            </g>
+
+                            <!-- Transition: t_ignore (q1 -> q1 self-loop top-right) -->
+                            <g id="edge-t_ignore" class="transition-edge">
+                                <path d="M 320 132 C 330 46, 404 62, 342 145" class="edge-path" marker-end="url(#arrow-default)"></path>
+                                <rect x="334" y="20" width="140" height="24" rx="6" class="edge-pill"></rect>
+                                <text x="404" y="36" class="edge-label">SKIP: char, X / X</text>
+                            </g>
+
+                            <!-- Transition: t_pop (q1 -> q1 self-loop bottom) -->
+                            <g id="edge-t_pop" class="transition-edge">
+                                <path d="M 328 202 C 362 288, 260 288, 294 202" class="edge-path" marker-end="url(#arrow-default)"></path>
+                                <rect x="230" y="286" width="162" height="24" rx="6" class="edge-pill"></rect>
+                                <text x="311" y="302" class="edge-label">POP: close, open / &epsilon;</text>
+                            </g>
+
+                            <!-- Transition: t_accept (q1 -> q_accept) -->
+                            <g id="edge-t_accept" class="transition-edge">
+                                <path d="M 346 158 Q 446 122, 548 104" class="edge-path" marker-end="url(#arrow-default)"></path>
+                                <rect x="400" y="84" width="102" height="22" rx="6" class="edge-pill"></rect>
+                                <text x="451" y="99" class="edge-label">&epsilon;, Z0 / Z0</text>
+                            </g>
+
+                            <!-- Transition: t_reject (q1 -> q_reject: mismatch, invalid, unmatched) -->
+                            <g id="edge-t_reject" class="transition-edge">
+                                <path d="M 346 180 Q 446 218, 550 238" class="edge-path" marker-end="url(#arrow-default)"></path>
+                                <rect x="362" y="226" width="174" height="24" rx="6" class="edge-pill"></rect>
+                                <text x="449" y="242" class="edge-label">mismatch / invalid / &ne;Z0</text>
+                            </g>
+
+                            <!-- State Nodes -->
+                            <g id="node-q0" class="state-node">
+                                <circle cx="80" cy="170" r="26" class="state-circle"></circle>
+                                <text x="80" y="175" class="state-name">q0</text>
+                                <text x="80" y="213" class="state-caption">Start</text>
+                            </g>
+
+                            <g id="node-q1" class="state-node">
+                                <circle cx="311" cy="170" r="37" class="state-circle"></circle>
+                                <text x="311" y="166" class="state-name">q1</text>
+                                <text x="311" y="183" class="state-caption">Scan</text>
+                            </g>
+
+                            <g id="node-q_accept" class="state-node">
+                                <circle cx="588" cy="96" r="31" class="state-circle"></circle>
+                                <circle cx="588" cy="96" r="25" class="state-inner-ring"></circle>
+                                <text x="588" y="101" class="state-name">q_acc</text>
+                                <text x="588" y="144" class="state-caption">Accepted</text>
+                            </g>
+
+                            <g id="node-q_reject" class="state-node">
+                                <circle cx="588" cy="248" r="30" class="state-circle"></circle>
+                                <text x="588" y="253" class="state-name">q_rej</text>
+                                <text x="588" y="295" class="state-caption">Rejected</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div id="diagramStatusLine" class="diagram-status">
+                        Ready in initial state <code>q0</code>. Enter an expression to trace state transitions.
+                    </div>
+                </div>
+
+                <!-- Stack Visualization -->
+                <div class="panel stack-panel">
+                    <div class="panel-header">
+                        <h3>Stack Memory</h3>
+                        <span id="stackTopBadge" class="rule-badge">Top: &mdash;</span>
+                    </div>
+
+                    <div class="stack-area">
+                        <div id="stackDisplay" class="stack-display"></div>
+                        <div class="stack-base">BOTTOM</div>
+                    </div>
+
+                    <div id="operationText" class="operation-text">
+                        Enter an expression to begin simulation.
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Controls -->
+            <div class="simulation-controls">
+                <button id="prevBtn" class="secondary-btn" disabled>Previous</button>
+                <button id="playBtn" class="primary-btn" disabled>Play</button>
+                <button id="nextBtn" class="secondary-btn" disabled>Next Step</button>
+            </div>
+        </section>
+
+        <!-- Step-by-Step Transition Diagram (Progression Chain + Delta Table) -->
+        <section class="card transition-card">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">TRANSITION DIAGRAM</p>
+                    <h2>Step-by-Step State Progression &amp; &delta;-Rules</h2>
+                </div>
+            </div>
+
+            <div class="sub-label">STEP TRANSITION FLOW (CLICK ANY NODE TO JUMP)</div>
+            <div id="transitionChain" class="transition-chain">
+                <div class="chain-empty">Validate an expression to view the step-by-step transition flow.</div>
+            </div>
+
+            <div class="sub-label rules-heading">FORMAL TRANSITION FUNCTION (&delta;)</div>
+            <div class="table-wrapper">
+                <table class="rules-table">
+                    <thead>
+                        <tr>
+                            <th>Transition</th>
+                            <th>From</th>
+                            <th>Input</th>
+                            <th>Stack Top</th>
+                            <th>Next State</th>
+                            <th>Stack Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transitionRulesBody">
+                        <tr data-transition="t_init">
+                            <td><code>t_init</code></td>
+                            <td><code>q0</code></td>
+                            <td><code>&epsilon; (START)</code></td>
+                            <td><code>&epsilon;</code></td>
+                            <td><code>q1</code></td>
+                            <td>Push <code>Z0</code></td>
+                        </tr>
+                        <tr data-transition="t_push">
+                            <td><code>t_push</code></td>
+                            <td><code>q1</code></td>
+                            <td><code>( , { , [</code></td>
+                            <td><code>X</code></td>
+                            <td><code>q1</code></td>
+                            <td>Push bracket <code>open</code></td>
+                        </tr>
+                        <tr data-transition="t_pop">
+                            <td><code>t_pop</code></td>
+                            <td><code>q1</code></td>
+                            <td><code>) , } , ]</code></td>
+                            <td><code>matching open</code></td>
+                            <td><code>q1</code></td>
+                            <td>Pop top bracket</td>
+                        </tr>
+                        <tr data-transition="t_ignore">
+                            <td><code>t_ignore</code></td>
+                            <td><code>q1</code></td>
+                            <td><code>non-bracket</code></td>
+                            <td><code>X</code></td>
+                            <td><code>q1</code></td>
+                            <td>Keep stack unchanged</td>
+                        </tr>
+                        <tr data-transition="t_accept">
+                            <td><code>t_accept</code></td>
+                            <td><code>q1</code></td>
+                            <td><code>&epsilon; (END)</code></td>
+                            <td><code>Z0</code></td>
+                            <td><code class="text-accept">q_acc</code></td>
+                            <td>Accept (stack empty of brackets)</td>
+                        </tr>
+                        <tr data-transition="t_mismatch">
+                            <td><code>t_mismatch</code></td>
+                            <td><code>q1</code></td>
+                            <td><code>) , } , ]</code></td>
+                            <td><code>&ne; open</code></td>
+                            <td><code class="text-reject">q_rej</code></td>
+                            <td>Reject (mismatched closing bracket)</td>
+                        </tr>
+                        <tr data-transition="t_invalid">
+                            <td><code>t_invalid</code></td>
+                            <td><code>q1</code></td>
+                            <td><code>unsupported</code></td>
+                            <td><code>X</code></td>
+                            <td><code class="text-reject">q_rej</code></td>
+                            <td>Reject (unsupported character)</td>
+                        </tr>
+                        <tr data-transition="t_unmatched">
+                            <td><code>t_unmatched</code></td>
+                            <td><code>q1</code></td>
+                            <td><code>&epsilon; (END)</code></td>
+                            <td><code>&ne; Z0</code></td>
+                            <td><code class="text-reject">q_rej</code></td>
+                            <td>Reject (unclosed opening brackets)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Processing Trace -->
+        <section class="card trace-card">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">PROCESS LOG</p>
+                    <h2>Step-by-Step Trace</h2>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Step</th>
+                            <th>State</th>
+                            <th>Symbol</th>
+                            <th>Operation</th>
+                            <th>Stack</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="traceBody">
+                        <tr>
+                            <td colspan="6" class="empty-row">
+                                No simulation data available.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PDA Information Section -->
+        <section class="card info-card">
+            <p class="eyebrow">THEORY OF COMPUTATION</p>
+            <h2>How does our PDA work?</h2>
+            <p class="subtitle">
+                A Pushdown Automaton uses states and a LIFO stack to track nested opening brackets and verify balanced closure.
+            </p>
+
+            <div class="info-grid">
+                <div class="info-item">
+                    <h3>PUSH (q1 &rarr; q1)</h3>
+                    <p>Opening brackets <code>(</code>, <code>{</code>, <code>[</code> are pushed onto the stack while staying in <code>q1</code>.</p>
+                </div>
+
+                <div class="info-item">
+                    <h3>POP (q1 &rarr; q1)</h3>
+                    <p>Matching closing brackets pop the top element; mismatches transition immediately to <code>q_rej</code>.</p>
+                </div>
+
+                <div class="info-item">
+                    <h3>ACCEPT (q1 &rarr; q_acc)</h3>
+                    <p>When input reaches <code>END</code> and only bottom marker <code>Z0</code> remains, the PDA enters <code>q_acc</code>.</p>
+                </div>
+            </div>
+
+            <p class="subtitle formal-note">
+                States: <code>Q = {q0, q1, q_acc, q_rej}</code> &middot;
+                Initial stack symbol: <code>Z0</code> &middot;
+                Accepting state: <code>q_acc</code>
+            </p>
+        </section>
+
+        <footer>
+            StackCheck &mdash; Balanced Parentheses Checker Using Pushdown Automaton
+        </footer>
+
+    </main>
+
+    <script src="static/script.js"></script>
+
+</body>
+</html>

@@ -1,8 +1,7 @@
-
 from flask import Flask, render_template, request, jsonify
 from pda import BalancedParenthesesPDA
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder=".")
 
 # Create PDA instance
 pda = BalancedParenthesesPDA()
