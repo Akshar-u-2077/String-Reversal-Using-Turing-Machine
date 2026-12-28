@@ -246,6 +246,10 @@ function displayStack(stack) {
 
 // Render the input tape with current read head highlighted
 function renderInputTape(stepIndex) {
+    if (!inputTape) {
+        return;
+    }
+
     inputTape.replaceChildren();
 
     if (traceData.length === 0) {
@@ -378,6 +382,10 @@ function updateStateDiagram(step) {
 
 // Render step-by-step state transition progression diagram
 function renderTransitionChain() {
+    if (!transitionChain) {
+        return;
+    }
+
     transitionChain.replaceChildren();
 
     if (traceData.length === 0) {
